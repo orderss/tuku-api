@@ -1,0 +1,1278 @@
+{% extends "base.html" %}
+
+{% block title %}图片抓取 - 随机图片API系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="text-white mb-3" data-aos="fade-down">
+                <i class="fas fa-download me-2"></i>图片抓取
+            </h1>
+            <p class="text-white-50" data-aos="fade-up">从抖音等平台抓取精选图片</p>
+        </div>
+    </div>
+
+    <!-- 抖音抓取面板 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card" data-aos="fade-up">
+                <div class="card-header bg-gradient text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <h5 class="mb-0">
+                        <i class="fas fa-music me-2"></i>抖音图片抓取
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- 登录状态 -->
+                    <div class="alert alert-info d-flex align-items-center justify-content-between" role="alert" id="loginStatus">
+                        <div class="d-flex align-items-center">
+                            <div class="spinner-border spinner-border-sm me-2" role="status">
+                                <span class="visually-hidden">加载中...</span>
+                            </div>
+                            <div>正在检查登录状态...</div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-info" onclick="checkStatus()" title="刷新状态">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+
+                    <!-- 登录区域 -->
+                    <div id="loginSection" style="display: none;">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>需要登录</strong> - 请选择以下方式之一登录抖音：
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="card h-100">
+                                    <div class="card-body">
+                                        <h6 class="card-title">
+                                            <i class="fas fa-cookie me-2"></i>方式一：导入Cookies
+                                        </h6>
+                                        <p class="card-text small text-muted">
+                                            从浏览器复制cookies（推荐，快速）
+                                        </p>
+                                        <div class="mb-3">
+                                            <label for="cookiesInput" class="form-label">Cookies字符串</label>
+                                            <textarea class="form-control" id="cookiesInput" rows="3" 
+                                                placeholder="从浏览器开发者工具(F12) -> Application -> Cookies 中复制"></textarea>
+                                            <small class="text-muted">
+                                                <a href="#" data-bs-toggle="modal" data-bs-target="#cookiesHelp">
+                                                    <i class="fas fa-question-circle"></i> 如何获取Cookies?
+                                                </a>
+                                            </small>
+                                        </div>
+                                        <button class="btn btn-primary" id="setCookiesBtn">
+                                            <i class="fas fa-upload me-2"></i>设置Cookies
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="card h-100">
+                                    <div class="card-body">
+                                        <h6 class="card-title">
+                                            <i class="fas fa-browser me-2"></i>方式二：浏览器登录
+                                        </h6>
+                                        <p class="card-text small text-muted">
+                                            打开浏览器窗口，手动登录（需要Selenium）
+                                        </p>
+                                        <div class="alert alert-info small mb-3">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            点击后将打开浏览器窗口，请在窗口中完成登录操作
+                                        </div>
+                                        <button class="btn btn-success" id="browserLoginBtn">
+                                            <i class="fas fa-sign-in-alt me-2"></i>启动浏览器登录
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 抓取配置区域 -->
+                    <div id="scrapeSection" style="display: none;">
+                        <div class="alert alert-success d-flex align-items-center">
+                            <i class="fas fa-check-circle me-2"></i>
+                            <div>
+                                <strong>已登录</strong> - Token有效期至 <span id="tokenExpiry"></span>
+                            </div>
+                        </div>
+
+                        <form id="scrapeForm">
+                            <div class="row g-3">
+                                <div class="col-md-12">
+                                    <label for="searchKeyword" class="form-label">
+                                        <i class="fas fa-search me-1"></i>搜索关键词
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" id="searchKeyword" name="search_keyword" 
+                                            placeholder="输入要搜索的内容，如：美食、旅游、穿搭等">
+                                        <span class="input-group-text">
+                                            <i class="fas fa-info-circle" title="留空则抓取精选页面"></i>
+                                        </span>
+                                    </div>
+                                    <small class="text-muted">💡 输入关键词后将搜索相关内容并抓取；留空则抓取精选页面</small>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="imageCount" class="form-label">
+                                        <i class="fas fa-images me-1"></i>抓取数量
+                                    </label>
+                                    <input type="number" class="form-control" id="imageCount" name="image_count" 
+                                        value="10" min="1">
+                                    <small class="text-muted">要抓取的图片数量（无限制）</small>
+                                </div>
+
+                                <!-- <div class="col-md-4">
+                                    <label for="scrollTimes" class="form-label">
+                                        <i class="fas fa-arrows-alt-v me-1"></i>滚动次数
+                                    </label>
+                                    <input type="number" class="form-control" id="scrollTimes" name="scroll_times" 
+                                        value="3" min="1" max="10">
+                                    <small class="text-muted">页面滚动加载次数（1-10次）</small>
+                                </div> -->
+
+                                <div class="col-md-4">
+                                    <label for="category" class="form-label">
+                                        <i class="fas fa-folder me-1"></i>保存分类
+                                    </label>
+                                    <select class="form-select" id="category" name="category">
+                                        <option value="douyin" selected>抖音</option>
+                                        {% for key, name in categories.items() %}
+                                        <option value="{{ key }}">{{ name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="col-md-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="autoUpload" name="auto_upload" checked>
+                                        <label class="form-check-label" for="autoUpload">
+                                            <i class="fas fa-cloud-upload-alt me-1"></i>自动上传到图库
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                <button type="submit" class="btn btn-primary btn-lg" id="startScrapeBtn">
+                                    <i class="fas fa-play me-2"></i>开始抓取
+                                </button>
+                                <button type="button" class="btn btn-outline-info" id="testTokenBtn" onclick="testToken()">
+                                    <i class="fas fa-vial me-2"></i>测试Token
+                                </button>
+                                <button type="button" class="btn btn-outline-danger" id="clearTokenBtn">
+                                    <i class="fas fa-sign-out-alt me-2"></i>清除登录
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 小红书抓取面板 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card" data-aos="fade-up">
+                <div class="card-header bg-gradient text-white" style="background: linear-gradient(135deg, #ff2442 0%, #ff6b6b 100%);">
+                    <h5 class="mb-0">
+                        <i class="fas fa-heart me-2"></i>小红书图片抓取
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- 登录状态 -->
+                    <div class="alert alert-info d-flex align-items-center justify-content-between" role="alert" id="xhsLoginStatus">
+                        <div class="d-flex align-items-center">
+                            <div class="spinner-border spinner-border-sm me-2" role="status">
+                                <span class="visually-hidden">加载中...</span>
+                            </div>
+                            <div>正在检查登录状态...</div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-info" onclick="checkXhsStatus()" title="刷新状态">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+
+                    <!-- 登录区域 -->
+                    <div id="xhsLoginSection" style="display: none;">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>需要登录</strong> - 请使用浏览器登录小红书：
+                        </div>
+                        <button class="btn btn-success" id="xhsBrowserLoginBtn">
+                            <i class="fas fa-sign-in-alt me-2"></i>启动浏览器登录
+                        </button>
+                    </div>
+
+                    <!-- 抓取配置区域 -->
+                    <div id="xhsScrapeSection" style="display: none;">
+                        <div class="alert alert-success d-flex align-items-center">
+                            <i class="fas fa-check-circle me-2"></i>
+                            <div>
+                                <strong>已登录</strong> - 可以开始抓取图片
+                            </div>
+                        </div>
+
+                        <form id="xhsScrapeForm">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="xhsKeyword" class="form-label">搜索关键词</label>
+                                    <input type="text" class="form-control" id="xhsKeyword" name="keyword" placeholder="例如: 穿搭, 美食, 旅行" required>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <label for="xhsMaxCount" class="form-label">抓取数量</label>
+                                    <input type="number" class="form-control" id="xhsMaxCount" name="max_count" value="10" min="1" required>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <label for="xhsCategory" class="form-label">
+                                        <i class="fas fa-folder me-1"></i>保存分类
+                                    </label>
+                                    <select class="form-select" id="xhsCategory" name="category">
+                                        <option value="xiaohongshu" selected>小红书</option>
+                                        {% for key, name in categories.items() %}
+                                        <option value="{{ key }}">{{ name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="col-md-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="xhsAutoUpload" name="auto_upload" checked>
+                                        <label class="form-check-label" for="xhsAutoUpload">
+                                            <i class="fas fa-cloud-upload-alt me-1"></i>自动上传到图库
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                <button type="submit" class="btn btn-primary btn-lg" id="xhsStartScrapeBtn">
+                                    <i class="fas fa-play me-2"></i>开始抓取
+                                </button>
+                                <button type="button" class="btn btn-outline-info" id="xhsTestTokenBtn" onclick="testXhsToken()">
+                                    <i class="fas fa-vial me-2"></i>测试Token
+                                </button>
+                                <button type="button" class="btn btn-outline-danger" id="xhsClearTokenBtn" onclick="clearXhsToken()">
+                                    <i class="fas fa-sign-out-alt me-2"></i>清除登录
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 抓取任务列表 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card" data-aos="fade-up" data-aos-delay="100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-tasks me-2"></i>抓取任务
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="tasksContainer">
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-info-circle fa-2x mb-2"></i>
+                            <p>暂无抓取任务</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cookies帮助模态框 -->
+<div class="modal fade" id="cookiesHelp" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-question-circle me-2"></i>如何获取抖音Cookies
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    请使用Chrome、Edge等浏览器按照以下步骤操作
+                </div>
+
+                <ol class="list-group list-group-numbered">
+                    <li class="list-group-item">
+                        <strong>打开抖音网站</strong><br>
+                        在浏览器中访问 <a href="https://www.douyin.com" target="_blank">https://www.douyin.com</a>
+                    </li>
+                    <li class="list-group-item">
+                        <strong>登录账号</strong><br>
+                        使用手机扫码或账号密码登录抖音
+                    </li>
+                    <li class="list-group-item">
+                        <strong>打开开发者工具</strong><br>
+                        按 <kbd>F12</kbd> 键或右键点击页面选择"检查"
+                    </li>
+                    <li class="list-group-item">
+                        <strong>切换到Application标签</strong><br>
+                        在开发者工具顶部找到"Application"或"应用程序"标签
+                    </li>
+                    <li class="list-group-item">
+                        <strong>查看Cookies</strong><br>
+                        左侧菜单 Storage -> Cookies -> https://www.douyin.com
+                    </li>
+                    <li class="list-group-item">
+                        <strong>复制Cookies</strong><br>
+                        选中所有Cookie行，右键选择"Copy" -> "Copy as JavaScript"<br>
+                        或者直接复制Cookie的内容（格式：name=value; name2=value2）
+                    </li>
+                    <li class="list-group-item">
+                        <strong>粘贴到输入框</strong><br>
+                        将复制的内容粘贴到上方的Cookies输入框中，点击"设置Cookies"按钮
+                    </li>
+                </ol>
+
+                <div class="alert alert-warning mt-3">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>注意事项：</strong>
+                    <ul class="mb-0">
+                        <li>Cookies包含您的登录信息，请勿分享给他人</li>
+                        <li>Cookies通常30天后过期，过期后需要重新获取</li>
+                        <li>如果抓取失败，可能是Cookies已失效，请重新登录获取</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .task-item {
+        border-left: 4px solid #667eea;
+        transition: all 0.3s ease;
+    }
+
+    .task-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .task-status {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+
+    .task-status.pending {
+        background-color: #ffc107;
+        color: #000;
+    }
+
+    .task-status.running {
+        background-color: #17a2b8;
+        color: #fff;
+    }
+
+    .task-status.completed {
+        background-color: #28a745;
+        color: #fff;
+    }
+
+    .task-status.failed {
+        background-color: #dc3545;
+        color: #fff;
+    }
+
+    .progress-container {
+        margin-top: 0.5rem;
+    }
+
+    .progress {
+        height: 8px;
+        border-radius: 4px;
+    }
+
+    kbd {
+        padding: 0.2rem 0.4rem;
+        font-size: 87.5%;
+        color: #fff;
+        background-color: #212529;
+        border-radius: 0.2rem;
+    }
+</style>
+
+<script>
+let currentTaskId = null;
+let statusCheckInterval = null;
+
+    // 页面加载时检查状态
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('[INFO] 页面加载完成，开始初始化...');
+        
+        // 延迟一下再检查状态，确保DOM完全加载
+        setTimeout(() => {
+            checkStatus();
+            checkXhsStatus(); // 检查小红书状态
+            loadRecentTasks();
+        }, 100);
+        
+        // 设置Cookies按钮
+        const setCookiesBtn = document.getElementById('setCookiesBtn');
+        if (setCookiesBtn) {
+            setCookiesBtn.addEventListener('click', setCookies);
+        }
+        
+        // 浏览器登录按钮
+        const browserLoginBtn = document.getElementById('browserLoginBtn');
+        if (browserLoginBtn) {
+            browserLoginBtn.addEventListener('click', browserLogin);
+        }
+        
+        // 小红书浏览器登录按钮
+        const xhsBrowserLoginBtn = document.getElementById('xhsBrowserLoginBtn');
+        if (xhsBrowserLoginBtn) {
+            xhsBrowserLoginBtn.addEventListener('click', xhsBrowserLogin);
+        }
+        
+        // 抓取表单提交
+        const scrapeForm = document.getElementById('scrapeForm');
+        if (scrapeForm) {
+            scrapeForm.addEventListener('submit', startScrape);
+        }
+        
+        // 小红书抓取表单提交
+        const xhsScrapeForm = document.getElementById('xhsScrapeForm');
+        if (xhsScrapeForm) {
+            xhsScrapeForm.addEventListener('submit', startXhsScrape);
+        }
+        
+        // 清除Token按钮
+    const clearTokenBtn = document.getElementById('clearTokenBtn');
+    if (clearTokenBtn) {
+        clearTokenBtn.addEventListener('click', clearToken);
+    }
+    
+    console.log('[INFO] 事件监听器已绑定');
+});
+
+// 检查登录状态
+// 测试Token有效性
+async function testToken() {
+    const btn = document.getElementById('testTokenBtn');
+    const originalHTML = btn.innerHTML;
+    
+    try {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>测试中...';
+        
+        const response = await fetch('/api/scraper/douyin/test-token', {
+            method: 'POST'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success && data.valid) {
+            showAlert('success', `✅ Token有效！找到 ${data.details.cookie_count} 个cookies，其中 ${data.details.critical_cookies_found} 个关键cookie。`);
+            // 刷新页面状态
+            await checkStatus();
+        } else {
+            showAlert('warning', `⚠️ ${data.message}。建议使用"浏览器登录"重新登录。`);
+        }
+    } catch (error) {
+        showAlert('danger', '测试失败: ' + error.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+    }
+}
+
+async function checkStatus() {
+    console.log('[DEBUG] 开始检查登录状态...');
+    
+    const loginStatusDiv = document.getElementById('loginStatus');
+    const loginSection = document.getElementById('loginSection');
+    const scrapeSection = document.getElementById('scrapeSection');
+    
+    console.log('[DEBUG] DOM元素:', {
+        loginStatusDiv: !!loginStatusDiv,
+        loginSection: !!loginSection,
+        scrapeSection: !!scrapeSection
+    });
+    
+    if (!loginStatusDiv || !loginSection || !scrapeSection) {
+        console.error('[ERROR] 无法找到必需的DOM元素');
+        return;
+    }
+    
+    try {
+        console.log('[DEBUG] 发送状态检查请求...');
+        const response = await fetch('/api/scraper/douyin/status');
+        
+        if (!response.ok) {
+            throw new Error(`HTTP错误: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('[DEBUG] 状态检查结果:', data);
+        console.log('[DEBUG] 登录状态:', data.is_logged_in);
+        
+        if (data.success && data.is_logged_in) {
+            // 已登录
+            console.log('[INFO] ✅ 用户已登录，显示抓取配置界面');
+            
+            // 直接删除登录状态提示元素
+            if (loginStatusDiv && loginStatusDiv.parentNode) {
+                loginStatusDiv.parentNode.removeChild(loginStatusDiv);
+                console.log('[DEBUG] loginStatusDiv 已从DOM中删除');
+            }
+            
+            // 隐藏登录区域
+            if (loginSection) {
+                loginSection.style.display = 'none';
+                loginSection.classList.add('d-none');
+            }
+            
+            // 显示抓取配置区域
+            if (scrapeSection) {
+                scrapeSection.style.display = 'block';
+                scrapeSection.classList.remove('d-none');
+            }
+            
+            console.log('[DEBUG] 界面状态已更新:', {
+                loginStatusDiv: loginStatusDiv.style.display,
+                loginSection: loginSection.style.display,
+                scrapeSection: scrapeSection.style.display
+            });
+            
+            if (data.token_expires_at) {
+                const expiryDate = new Date(data.token_expires_at);
+                const tokenExpiryElement = document.getElementById('tokenExpiry');
+                if (tokenExpiryElement) {
+                    tokenExpiryElement.textContent = expiryDate.toLocaleDateString('zh-CN');
+                    console.log('[DEBUG] Token过期时间已设置:', expiryDate.toLocaleDateString('zh-CN'));
+                }
+            }
+        } else {
+            // 未登录
+            console.log('[INFO] ❌ 用户未登录，显示登录界面');
+            
+            // 隐藏检查状态提示
+            loginStatusDiv.style.display = 'none';
+            
+            // 显示登录区域
+            loginSection.style.display = 'block';
+            scrapeSection.style.display = 'none';
+            
+            console.log('[DEBUG] 界面状态已更新:', {
+                loginStatusDiv: loginStatusDiv.style.display,
+                loginSection: loginSection.style.display,
+                scrapeSection: scrapeSection.style.display
+            });
+        }
+        
+        // 加载最近任务
+        if (data.recent_tasks && data.recent_tasks.length > 0) {
+            console.log('[DEBUG] 加载最近任务:', data.recent_tasks.length, '个');
+            displayTasks(data.recent_tasks);
+        }
+    } catch (error) {
+        console.error('[ERROR] 检查状态失败:', error);
+        // 隐藏加载状态，显示错误
+        loginStatusDiv.innerHTML = `
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <div>检查状态失败: ${error.message}</div>
+                </div>
+                <button class="btn btn-sm btn-outline-danger" onclick="checkStatus()" title="重试">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+        `;
+        loginStatusDiv.className = 'alert alert-danger d-flex align-items-center justify-content-between';
+        loginSection.style.display = 'block';
+        scrapeSection.style.display = 'none';
+    }
+}
+
+// 设置Cookies
+async function setCookies() {
+    const cookiesInput = document.getElementById('cookiesInput').value.trim();
+    
+    if (!cookiesInput) {
+        showAlert('请输入Cookies', 'warning');
+        return;
+    }
+    
+    const btn = document.getElementById('setCookiesBtn');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>设置中...';
+    
+    try {
+        const response = await fetch('/api/scraper/douyin/set-cookies', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ cookies: cookiesInput })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('Cookies设置成功！页面即将刷新...', 'success');
+            document.getElementById('cookiesInput').value = '';
+            // 等待1秒后刷新状态
+            setTimeout(() => {
+                checkStatus();
+            }, 1000);
+        } else {
+            showAlert('设置失败: ' + data.error, 'danger');
+        }
+    } catch (error) {
+        showAlert('设置失败: ' + error.message, 'danger');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    }
+}
+
+// 浏览器登录
+async function browserLogin() {
+    const btn = document.getElementById('browserLoginBtn');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>启动中...';
+    
+    try {
+        const response = await fetch('/api/scraper/douyin/login-selenium', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ timeout: 300 })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert(data.message + '，正在等待登录...', 'info');
+            
+            // 定期检查登录状态
+            const checkLoginInterval = setInterval(async () => {
+                try {
+                    const statusResponse = await fetch('/api/scraper/douyin/status');
+                    const statusData = await statusResponse.json();
+                    
+                    if (statusData.success && statusData.is_logged_in) {
+                        clearInterval(checkLoginInterval);
+                        showAlert('登录成功！页面即将刷新...', 'success');
+                        setTimeout(() => {
+                            checkStatus();
+                        }, 1000);
+                        btn.disabled = false;
+                        btn.innerHTML = originalText;
+                    }
+                } catch (error) {
+                    console.error('检查登录状态失败:', error);
+                }
+            }, 3000);
+            
+            // 5分钟后停止检查
+            setTimeout(() => {
+                clearInterval(checkLoginInterval);
+                if (btn.disabled) {
+                    showAlert('登录超时，请重试', 'warning');
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            }, 300000);
+        } else {
+            showAlert('启动失败: ' + data.error, 'danger');
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    } catch (error) {
+        showAlert('启动失败: ' + error.message, 'danger');
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    }
+}
+
+// 开始抓取
+async function startScrape(event) {
+    event.preventDefault();
+    
+    const searchKeyword = document.getElementById('searchKeyword').value.trim();
+    const imageCount = parseInt(document.getElementById('imageCount').value);
+    
+    // 验证输入
+    if (imageCount < 1) {
+        showAlert('抓取数量必须大于0', 'warning');
+        return;
+    }
+    
+    const formData = {
+        search_keyword: searchKeyword,
+        image_count: imageCount,
+        category: document.getElementById('category').value,
+        auto_upload: document.getElementById('autoUpload').checked
+    };
+    
+    const btn = document.getElementById('startScrapeBtn');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>启动中...';
+    
+    try {
+        const response = await fetch('/api/scraper/douyin/scrape', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('抓取任务已启动！', 'success');
+            currentTaskId = data.task_id;
+            
+            // 开始监控任务状态
+            startTaskMonitoring(data.task_id);
+        } else {
+            showAlert('启动失败: ' + data.error, 'danger');
+        }
+    } catch (error) {
+        showAlert('启动失败: ' + error.message, 'danger');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    }
+}
+
+// 监控任务状态
+function startTaskMonitoring(taskId) {
+    if (statusCheckInterval) {
+        clearInterval(statusCheckInterval);
+    }
+    
+    statusCheckInterval = setInterval(async () => {
+        try {
+            const response = await fetch(`/api/scraper/douyin/task/${taskId}`);
+            const data = await response.json();
+            
+            if (data.success) {
+                updateTaskDisplay(data.task);
+                
+                // 如果任务完成或失败，停止监控
+                if (data.task.status === 'completed' || data.task.status === 'failed') {
+                    clearInterval(statusCheckInterval);
+                    statusCheckInterval = null;
+                    
+                    if (data.task.status === 'completed') {
+                        showAlert(`抓取完成！成功: ${data.task.downloaded_images}, 失败: ${data.task.failed_images}`, 'success');
+                    } else {
+                        showAlert('抓取失败: ' + data.task.error_message, 'danger');
+                    }
+                    
+                    // 重新加载任务列表
+                    setTimeout(() => loadRecentTasks(), 1000);
+                }
+            }
+        } catch (error) {
+            console.error('检查任务状态失败:', error);
+        }
+    }, 2000);
+}
+
+// 更新任务显示
+function updateTaskDisplay(task) {
+    const tasksContainer = document.getElementById('tasksContainer');
+    let taskElement = document.getElementById(`task-${task.id}`);
+    
+    if (!taskElement) {
+        // 如果任务元素不存在，重新加载任务列表
+        loadRecentTasks();
+        return;
+    }
+    
+    // 更新状态
+    const statusSpan = taskElement.querySelector('.task-status');
+    statusSpan.className = `task-status ${task.status}`;
+    statusSpan.textContent = getStatusText(task.status);
+    
+    // 更新进度
+    if (task.status === 'running' && task.total_images > 0) {
+        const progress = (task.downloaded_images / task.total_images) * 100;
+        const progressBar = taskElement.querySelector('.progress-bar');
+        if (progressBar) {
+            progressBar.style.width = progress + '%';
+            progressBar.textContent = `${task.downloaded_images}/${task.total_images}`;
+        }
+    }
+}
+
+// 加载最近任务
+async function loadRecentTasks() {
+    try {
+        const response = await fetch('/api/scraper/douyin/status');
+        const data = await response.json();
+        
+        if (data.success && data.recent_tasks && data.recent_tasks.length > 0) {
+            displayTasks(data.recent_tasks);
+        }
+    } catch (error) {
+        console.error('加载任务失败:', error);
+    }
+}
+
+// 显示任务列表
+function displayTasks(tasks) {
+    const container = document.getElementById('tasksContainer');
+    
+    if (tasks.length === 0) {
+        container.innerHTML = `
+            <div class="text-center text-muted py-4">
+                <i class="fas fa-info-circle fa-2x mb-2"></i>
+                <p>暂无抓取任务</p>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = tasks.map(task => `
+        <div class="card task-item mb-3" id="task-${task.id}">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <h6 class="mb-1">
+                            <i class="fas fa-tasks me-2"></i>
+                            ${task.task_type} 抓取任务 #${task.id}
+                        </h6>
+                        <p class="text-muted small mb-2">
+                            <i class="far fa-clock me-1"></i>
+                            ${new Date(task.created_time).toLocaleString('zh-CN')}
+                        </p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="task-status ${task.status}">
+                            ${getStatusText(task.status)}
+                        </span>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteTask(${task.id})" title="删除任务">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                ${task.status === 'running' && task.total_images > 0 ? `
+                    <div class="progress-container">
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                role="progressbar" 
+                                style="width: ${(task.downloaded_images / task.total_images) * 100}%">
+                                ${task.downloaded_images}/${task.total_images}
+                            </div>
+                        </div>
+                    </div>
+                ` : ''}
+                
+                ${task.status === 'completed' ? `
+                    <div class="mt-2">
+                        <span class="badge bg-success me-2">
+                            <i class="fas fa-check me-1"></i>成功: ${task.downloaded_images}
+                        </span>
+                        ${task.failed_images > 0 ? `
+                            <span class="badge bg-danger">
+                                <i class="fas fa-times me-1"></i>失败: ${task.failed_images}
+                            </span>
+                        ` : ''}
+                    </div>
+                ` : ''}
+                
+                ${task.error_message ? `
+                    <div class="alert alert-danger mb-0 mt-2">
+                        <small><i class="fas fa-exclamation-triangle me-1"></i>${task.error_message}</small>
+                    </div>
+                ` : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+// 删除任务
+async function deleteTask(taskId) {
+    if (!confirm('确定要删除这个任务吗？')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/scraper/douyin/task/${taskId}/delete`, {
+            method: 'DELETE'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('任务已删除', 'success');
+            loadRecentTasks();
+        } else {
+            showAlert('删除失败: ' + data.error, 'danger');
+        }
+    } catch (error) {
+        showAlert('删除失败: ' + error.message, 'danger');
+    }
+}
+
+// 获取状态文本
+function getStatusText(status) {
+    const statusMap = {
+        'pending': '等待中',
+        'running': '运行中',
+        'completed': '已完成',
+        'failed': '失败'
+    };
+    return statusMap[status] || status;
+}
+
+// 清除Token
+async function clearToken() {
+    if (!confirm('确定要清除登录信息吗？')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/scraper/douyin/clear-token', {
+            method: 'POST'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('登录信息已清除', 'success');
+            checkStatus();
+        } else {
+            showAlert('清除失败: ' + data.error, 'danger');
+        }
+    } catch (error) {
+        showAlert('清除失败: ' + error.message, 'danger');
+    }
+}
+
+// 显示提示信息
+function showAlert(message, type = 'info') {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3`;
+    alertDiv.style.zIndex = '9999';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+
+// ==================== 小红书相关函数 ====================
+
+// 检查小红书登录状态
+async function checkXhsStatus() {
+    console.log('[DEBUG] 开始检查小红书登录状态...');
+    
+    const loginStatusDiv = document.getElementById('xhsLoginStatus');
+    const loginSection = document.getElementById('xhsLoginSection');
+    const scrapeSection = document.getElementById('xhsScrapeSection');
+    
+    console.log('[DEBUG] DOM元素:', {
+        loginStatusDiv: !!loginStatusDiv,
+        loginSection: !!loginSection,
+        scrapeSection: !!scrapeSection
+    });
+    
+    if (!loginStatusDiv || !loginSection || !scrapeSection) {
+        console.error('[ERROR] 无法找到必需的DOM元素');
+        return;
+    }
+    
+    try {
+        console.log('[DEBUG] 发送小红书状态检查请求...');
+        const response = await fetch('/api/scraper/xiaohongshu/status');
+        
+        if (!response.ok) {
+            throw new Error(`HTTP错误: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('[DEBUG] 小红书状态检查结果:', data);
+        console.log('[DEBUG] 登录状态:', data.is_logged_in);
+        
+        if (data.success && data.is_logged_in) {
+            // 已登录
+            console.log('[INFO] ✅ 用户已登录，显示抓取配置界面');
+            
+            // 直接删除登录状态提示元素
+            if (loginStatusDiv && loginStatusDiv.parentNode) {
+                loginStatusDiv.parentNode.removeChild(loginStatusDiv);
+                console.log('[DEBUG] xhsLoginStatusDiv 已从DOM中删除');
+            }
+            
+            // 隐藏登录区域
+            if (loginSection) {
+                loginSection.style.display = 'none';
+                loginSection.classList.add('d-none');
+            }
+            
+            // 显示抓取配置区域
+            if (scrapeSection) {
+                scrapeSection.style.display = 'block';
+                scrapeSection.classList.remove('d-none');
+            }
+            
+            console.log('[DEBUG] 界面状态已更新:', {
+                loginStatusDiv: loginStatusDiv ? '已删除' : '不存在',
+                loginSection: loginSection.style.display,
+                scrapeSection: scrapeSection.style.display
+            });
+        } else {
+            // 未登录
+            console.log('[INFO] ❌ 用户未登录，显示登录界面');
+            
+            // 隐藏检查状态提示
+            loginStatusDiv.style.display = 'none';
+            
+            // 显示登录区域
+            loginSection.style.display = 'block';
+            scrapeSection.style.display = 'none';
+            
+            console.log('[DEBUG] 界面状态已更新:', {
+                loginStatusDiv: loginStatusDiv.style.display,
+                loginSection: loginSection.style.display,
+                scrapeSection: scrapeSection.style.display
+            });
+        }
+    } catch (error) {
+        console.error('[ERROR] 检查小红书状态失败:', error);
+        // 隐藏加载状态，显示错误
+        loginStatusDiv.innerHTML = `
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <div>检查状态失败: ${error.message}</div>
+                </div>
+                <button class="btn btn-sm btn-outline-danger" onclick="checkXhsStatus()" title="重试">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+        `;
+        loginStatusDiv.className = 'alert alert-danger d-flex align-items-center justify-content-between';
+        loginSection.style.display = 'block';
+        scrapeSection.style.display = 'none';
+    }
+}
+
+// 小红书浏览器登录
+async function xhsBrowserLogin() {
+    const btn = document.getElementById('xhsBrowserLoginBtn');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>正在打开浏览器...';
+    }
+    
+    try {
+        const response = await fetch('/api/scraper/xiaohongshu/login-selenium', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ timeout: 300 })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('浏览器已打开，请在浏览器中完成登录。登录成功后，状态将自动更新。', 'info');
+            
+            // 定期检查登录状态，直到登录成功或超时
+            const checkLoginInterval = setInterval(async () => {
+                try {
+                    const statusResponse = await fetch('/api/scraper/xiaohongshu/status');
+                    const statusData = await statusResponse.json();
+                    
+                    if (statusData.success && statusData.is_logged_in) {
+                        clearInterval(checkLoginInterval);
+                        showAlert('登录成功！Token已保存', 'success');
+                        // 延迟一点再检查状态，确保Token已保存
+                        setTimeout(() => {
+                            checkXhsStatus();
+                        }, 1000);
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>启动浏览器登录';
+                    }
+                } catch (error) {
+                    console.error('检查登录状态失败:', error);
+                }
+            }, 3000);
+            
+            // 5分钟后停止检查
+            setTimeout(() => {
+                clearInterval(checkLoginInterval);
+                if (btn.disabled) {
+                    showAlert('登录超时，请重试', 'warning');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>启动浏览器登录';
+                }
+            }, 300000);
+        } else {
+            showAlert(data.message || '登录失败', 'danger');
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>启动浏览器登录';
+            }
+        }
+    } catch (error) {
+        showAlert('登录失败: ' + error.message, 'danger');
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>启动浏览器登录';
+        }
+    }
+    // 注意：如果登录成功，按钮状态会在定时器回调中恢复，这里不需要finally
+}
+
+// 小红书开始抓取
+async function startXhsScrape(e) {
+    e.preventDefault();
+    
+    const form = e.target;
+    const formData = new FormData(form);
+    const data = {
+        keyword: formData.get('keyword'),
+        max_count: parseInt(formData.get('max_count')),
+        category: formData.get('category')
+    };
+    
+    if (!data.keyword) {
+        showAlert('请输入搜索关键词', 'warning');
+        return;
+    }
+    
+    const btn = document.getElementById('xhsStartScrapeBtn');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>正在抓取...';
+    }
+    
+    try {
+        const response = await fetch('/api/scraper/xiaohongshu/scrape', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok && result.success) {
+            showAlert(`✅ ${result.message}`, 'success');
+            form.reset();
+        } else {
+            if (result.need_login) {
+                showAlert('未登录，请先登录', 'warning');
+                checkXhsStatus();
+            } else {
+                showAlert(result.error || result.message || '抓取失败', 'danger');
+            }
+        }
+    } catch (error) {
+        showAlert('抓取失败: ' + error.message, 'danger');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-play me-2"></i>开始抓取';
+        }
+    }
+}
+
+// 测试小红书Token
+async function testXhsToken() {
+    const btn = document.getElementById('xhsTestTokenBtn');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>测试中...';
+    }
+    
+    try {
+        const response = await fetch('/api/scraper/xiaohongshu/test-token', {
+            method: 'POST'
+        });
+        
+        const data = await response.json();
+        
+        if (data.valid) {
+            showAlert('Token有效', 'success');
+        } else {
+            showAlert(data.message || 'Token无效', 'warning');
+            checkXhsStatus();
+        }
+    } catch (error) {
+        showAlert('测试失败: ' + error.message, 'danger');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-vial me-2"></i>测试Token';
+        }
+    }
+}
+
+// 清除小红书Token
+async function clearXhsToken() {
+    if (!confirm('确定要清除登录信息吗？')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/scraper/xiaohongshu/clear-token', {
+            method: 'POST'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('登录信息已清除', 'success');
+            checkXhsStatus();
+        } else {
+            showAlert('清除失败: ' + data.error, 'danger');
+        }
+    } catch (error) {
+        showAlert('清除失败: ' + error.message, 'danger');
+    }
+}
+
+// 页面卸载时清除定时器
+window.addEventListener('beforeunload', function() {
+    if (statusCheckInterval) {
+        clearInterval(statusCheckInterval);
+    }
+});
+</script>
+{% endblock %}
+

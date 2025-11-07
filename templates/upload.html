@@ -1,0 +1,889 @@
+{% extends "base.html" %}
+
+{% block title %}上传图片 - 随机图片API系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .upload-container {
+        padding-top: 100px;
+        min-height: 100vh;
+    }
+    
+    .upload-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 40px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+    }
+    
+    .drop-zone {
+        border: 3px dashed var(--primary-color);
+        border-radius: 15px;
+        padding: 60px 20px;
+        text-align: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        background: rgba(102, 126, 234, 0.05);
+    }
+    
+    .drop-zone:hover,
+    .drop-zone.dragover {
+        border-color: var(--secondary-color);
+        background: rgba(102, 126, 234, 0.1);
+        transform: scale(1.02);
+    }
+    
+    .drop-zone-icon {
+        font-size: 4rem;
+        color: var(--primary-color);
+        margin-bottom: 20px;
+    }
+    
+    .file-input {
+        display: none;
+    }
+    
+    .preview-container {
+        display: none;
+        margin-top: 30px;
+    }
+    
+    .preview-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 15px;
+        margin-top: 20px;
+    }
+    
+    .preview-item {
+        position: relative;
+        border-radius: 10px;
+        overflow: hidden;
+        aspect-ratio: 1;
+        border: 2px solid #e9ecef;
+    }
+    
+    .preview-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .preview-remove {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        background: rgba(220, 53, 69, 0.9);
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 25px;
+        height: 25px;
+        font-size: 12px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .upload-progress {
+        display: none;
+        margin-top: 20px;
+    }
+    
+    .progress-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+        padding: 10px;
+        background: rgba(0, 0, 0, 0.05);
+        border-radius: 8px;
+    }
+    
+    .progress-item img {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        border-radius: 5px;
+        margin-right: 15px;
+    }
+    
+    .progress-info {
+        flex-grow: 1;
+    }
+    
+    .progress-bar-container {
+        width: 100%;
+        height: 6px;
+        background: #e9ecef;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 5px;
+    }
+    
+    .progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+        width: 0%;
+        transition: width 0.3s ease;
+    }
+    
+    .tag-input-container {
+        position: relative;
+    }
+    
+    .tag-suggestions {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: white;
+        border: 1px solid #ddd;
+        border-top: none;
+        border-radius: 0 0 8px 8px;
+        max-height: 200px;
+        overflow-y: auto;
+        z-index: 1000;
+        display: none;
+    }
+    
+    .tag-suggestion {
+        padding: 10px 15px;
+        cursor: pointer;
+        border-bottom: 1px solid #f8f9fa;
+    }
+    
+    .tag-suggestion:hover {
+        background: #f8f9fa;
+    }
+    
+    .selected-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+    }
+    
+    .tag-badge {
+        background: var(--primary-color);
+        color: white;
+        padding: 5px 12px;
+        border-radius: 15px;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .tag-remove {
+        cursor: pointer;
+        font-weight: bold;
+    }
+    
+    .batch-actions {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        padding: 20px;
+        margin-top: 20px;
+        display: none;
+    }
+    
+    .upload-stats {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 30px;
+        text-align: center;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 20px;
+        margin-top: 15px;
+    }
+    
+    .stat-item {
+        text-align: center;
+    }
+    
+    .stat-number {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+    
+    .recent-uploads {
+        margin-top: 30px;
+    }
+    
+    .recent-item {
+        display: flex;
+        align-items: center;
+        padding: 15px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        margin-bottom: 10px;
+    }
+    
+    .recent-item img {
+        width: 50px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 8px;
+        margin-right: 15px;
+    }
+    
+    .recent-info {
+        flex-grow: 1;
+        color: white;
+    }
+    
+    .recent-info h6 {
+        margin-bottom: 5px;
+        color: white;
+    }
+    
+    .recent-info small {
+        color: rgba(255, 255, 255, 0.7);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="upload-container">
+    <div class="container">
+        <!-- Upload Stats -->
+        <div class="upload-stats" data-aos="fade-up">
+            <h4><i class="fas fa-upload me-2"></i>上传统计</h4>
+            <div class="stats-grid" id="upload-stats-grid">
+                <!-- Stats will be loaded here -->
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="upload-card" data-aos="fade-up" data-aos-delay="100">
+                    <h2 class="text-center mb-4">
+                        <i class="fas fa-cloud-upload-alt me-2"></i>
+                        上传图片
+                    </h2>
+                    
+                    <!-- Drop Zone -->
+                    <div class="drop-zone" id="drop-zone">
+                        <div class="drop-zone-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <h4>拖拽图片到这里</h4>
+                        <p class="text-muted mb-3">或者点击选择文件</p>
+                        <button type="button" class="btn btn-primary btn-lg">
+                            <i class="fas fa-folder-open me-2"></i>
+                            选择图片
+                        </button>
+                        <input type="file" id="file-input" class="file-input" multiple accept="image/*">
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                支持 PNG, JPG, JPEG, GIF, WebP, BMP 格式，单个文件最大 16MB
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <!-- Preview Container -->
+                    <div class="preview-container" id="preview-container">
+                        <h5><i class="fas fa-images me-2"></i>预览图片</h5>
+                        <div class="preview-grid" id="preview-grid">
+                            <!-- Preview images will be added here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Batch Actions -->
+                    <div class="batch-actions" id="batch-actions">
+                        <h5 class="text-white mb-3"><i class="fas fa-cogs me-2"></i>批量设置</h5>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label text-white">默认分类</label>
+                                    <select class="form-select" id="batch-category">
+                                        <option value="">自动识别</option>
+                                        {% for key, name in categories.items() %}
+                                        <option value="{{ key }}">{{ name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label text-white">批量标签</label>
+                                    <div class="tag-input-container">
+                                        <input type="text" class="form-control" id="batch-tags" placeholder="输入标签，用逗号分隔">
+                                        <div class="tag-suggestions" id="tag-suggestions">
+                                            <!-- Tag suggestions will be loaded here -->
+                                        </div>
+                                    </div>
+                                    <div class="selected-tags" id="selected-tags">
+                                        <!-- Selected tags will be displayed here -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label text-white">批量描述</label>
+                            <textarea class="form-control" id="batch-description" rows="2" placeholder="为所有图片添加描述（可选）"></textarea>
+                        </div>
+                        
+                        <div class="d-flex gap-3">
+                            <button class="btn btn-success btn-lg" onclick="startUpload()">
+                                <i class="fas fa-upload me-2"></i>
+                                开始上传
+                            </button>
+                            <button class="btn btn-outline-light" onclick="clearAll()">
+                                <i class="fas fa-trash me-2"></i>
+                                清空所有
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Upload Progress -->
+                    <div class="upload-progress" id="upload-progress">
+                        <h5><i class="fas fa-spinner fa-spin me-2"></i>上传进度</h5>
+                        <div id="progress-list">
+                            <!-- Progress items will be added here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <!-- Quick Actions -->
+                <div class="card mb-4" data-aos="fade-up" data-aos-delay="200">
+                    <div class="card-header">
+                        <h5><i class="fas fa-bolt me-2"></i>快速操作</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-primary" onclick="loadPresetTags('jk')">
+                                <i class="fas fa-tag me-2"></i>JK风格预设
+                            </button>
+                            <button class="btn btn-outline-primary" onclick="loadPresetTags('lolita')">
+                                <i class="fas fa-tag me-2"></i>洛丽塔预设
+                            </button>
+                            <button class="btn btn-outline-primary" onclick="loadPresetTags('sweet')">
+                                <i class="fas fa-tag me-2"></i>甜妹预设
+                            </button>
+                            <button class="btn btn-outline-primary" onclick="loadPresetTags('anime')">
+                                <i class="fas fa-tag me-2"></i>二次元预设
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Upload Tips -->
+                <div class="card mb-4" data-aos="fade-up" data-aos-delay="300">
+                    <div class="card-header">
+                        <h5><i class="fas fa-lightbulb me-2"></i>上传技巧</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                使用描述性的文件名
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                添加准确的标签便于搜索
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                选择合适的分类
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                图片质量越高越好
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                支持批量上传节省时间
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- Recent Uploads -->
+                <div class="recent-uploads" data-aos="fade-up" data-aos-delay="400">
+                    <h5 class="text-white mb-3"><i class="fas fa-history me-2"></i>最近上传</h5>
+                    <div id="recent-uploads-list">
+                        <!-- Recent uploads will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let selectedFiles = [];
+    let selectedTags = new Set();
+    let uploadQueue = [];
+    let isUploading = false;
+    
+    // Tag presets
+    const tagPresets = {
+        'jk': ['JK制服', '学生装', '青春', '校园', '制服', '学生'],
+        'lolita': ['洛丽塔', 'Lolita', '公主裙', '蕾丝', '甜美', '优雅'],
+        'sweet': ['甜妹', '可爱', '甜美', '少女', '清新', '温柔'],
+        'anime': ['二次元', '动漫', 'ACG', '萌', '动画', 'Cosplay']
+    };
+    
+    // Popular tags for suggestions
+    const popularTags = [
+        '可爱', '甜美', '清新', '优雅', '性感', '帅气',
+        '制服', '连衣裙', '短裙', '长裙', '上衣', '裤子',
+        '黑色', '白色', '粉色', '蓝色', '红色', '紫色',
+        '室内', '户外', '自然', '城市', '海边', '山景',
+        '人像', '全身', '半身', '特写', '侧面', '背影'
+    ];
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        setupDropZone();
+        setupTagInput();
+        loadUploadStats();
+        loadRecentUploads();
+    });
+    
+    // Setup drop zone
+    function setupDropZone() {
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        
+        // Click to select files
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        // File input change
+        fileInput.addEventListener('change', handleFileSelect);
+        
+        // Drag and drop events
+        dropZone.addEventListener('dragover', handleDragOver);
+        dropZone.addEventListener('dragleave', handleDragLeave);
+        dropZone.addEventListener('drop', handleDrop);
+    }
+    
+    // Handle drag over
+    function handleDragOver(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        document.getElementById('drop-zone').classList.add('dragover');
+    }
+    
+    // Handle drag leave
+    function handleDragLeave(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        document.getElementById('drop-zone').classList.remove('dragover');
+    }
+    
+    // Handle drop
+    function handleDrop(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        document.getElementById('drop-zone').classList.remove('dragover');
+        
+        const files = Array.from(e.dataTransfer.files);
+        addFiles(files);
+    }
+    
+    // Handle file select
+    function handleFileSelect(e) {
+        const files = Array.from(e.target.files);
+        addFiles(files);
+    }
+    
+    // Add files
+    function addFiles(files) {
+        const validFiles = files.filter(file => {
+            if (!file.type.startsWith('image/')) {
+                showToast(`${file.name} 不是有效的图片文件`, 'error');
+                return false;
+            }
+            
+            if (file.size > 16 * 1024 * 1024) {
+                showToast(`${file.name} 文件过大（超过16MB）`, 'error');
+                return false;
+            }
+            
+            return true;
+        });
+        
+        selectedFiles = [...selectedFiles, ...validFiles];
+        renderPreviews();
+        showBatchActions();
+    }
+    
+    // Render previews
+    function renderPreviews() {
+        const previewContainer = document.getElementById('preview-container');
+        const previewGrid = document.getElementById('preview-grid');
+        
+        if (selectedFiles.length === 0) {
+            previewContainer.style.display = 'none';
+            return;
+        }
+        
+        previewContainer.style.display = 'block';
+        previewGrid.innerHTML = '';
+        
+        selectedFiles.forEach((file, index) => {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const previewItem = document.createElement('div');
+                previewItem.className = 'preview-item';
+                previewItem.innerHTML = `
+                    <img src="${e.target.result}" alt="${file.name}">
+                    <button class="preview-remove" onclick="removeFile(${index})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                previewGrid.appendChild(previewItem);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+    
+    // Remove file
+    function removeFile(index) {
+        selectedFiles.splice(index, 1);
+        renderPreviews();
+        
+        if (selectedFiles.length === 0) {
+            hideBatchActions();
+        }
+    }
+    
+    // Show batch actions
+    function showBatchActions() {
+        document.getElementById('batch-actions').style.display = 'block';
+    }
+    
+    // Hide batch actions
+    function hideBatchActions() {
+        document.getElementById('batch-actions').style.display = 'none';
+    }
+    
+    // Setup tag input
+    function setupTagInput() {
+        const tagInput = document.getElementById('batch-tags');
+        const suggestions = document.getElementById('tag-suggestions');
+        
+        tagInput.addEventListener('input', function() {
+            const value = this.value.toLowerCase();
+            const lastTag = value.split(',').pop().trim();
+            
+            if (lastTag.length > 0) {
+                const matches = popularTags.filter(tag => 
+                    tag.toLowerCase().includes(lastTag) && !selectedTags.has(tag)
+                );
+                
+                if (matches.length > 0) {
+                    suggestions.innerHTML = matches.map(tag => 
+                        `<div class="tag-suggestion" onclick="selectTag('${tag}')">${tag}</div>`
+                    ).join('');
+                    suggestions.style.display = 'block';
+                } else {
+                    suggestions.style.display = 'none';
+                }
+            } else {
+                suggestions.style.display = 'none';
+            }
+        });
+        
+        tagInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ',') {
+                e.preventDefault();
+                const tags = this.value.split(',').map(tag => tag.trim()).filter(tag => tag);
+                tags.forEach(tag => selectedTags.add(tag));
+                this.value = '';
+                renderSelectedTags();
+                suggestions.style.display = 'none';
+            }
+        });
+        
+        // Hide suggestions when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.tag-input-container')) {
+                suggestions.style.display = 'none';
+            }
+        });
+    }
+    
+    // Select tag from suggestions
+    function selectTag(tag) {
+        selectedTags.add(tag);
+        renderSelectedTags();
+        document.getElementById('batch-tags').value = '';
+        document.getElementById('tag-suggestions').style.display = 'none';
+    }
+    
+    // Render selected tags
+    function renderSelectedTags() {
+        const container = document.getElementById('selected-tags');
+        container.innerHTML = Array.from(selectedTags).map(tag => `
+            <div class="tag-badge">
+                ${tag}
+                <span class="tag-remove" onclick="removeTag('${tag}')">×</span>
+            </div>
+        `).join('');
+    }
+    
+    // Remove tag
+    function removeTag(tag) {
+        selectedTags.delete(tag);
+        renderSelectedTags();
+    }
+    
+    // Load preset tags
+    function loadPresetTags(preset) {
+        if (tagPresets[preset]) {
+            tagPresets[preset].forEach(tag => selectedTags.add(tag));
+            renderSelectedTags();
+            
+            // Set category
+            document.getElementById('batch-category').value = preset;
+            
+            showToast(`已加载 ${preset} 预设标签`, 'success');
+        }
+    }
+    
+    // Start upload
+    async function startUpload() {
+        if (selectedFiles.length === 0) {
+            showToast('请先选择要上传的图片', 'warning');
+            return;
+        }
+        
+        if (isUploading) {
+            showToast('正在上传中，请稍候...', 'warning');
+            return;
+        }
+        
+        isUploading = true;
+        
+        const category = document.getElementById('batch-category').value;
+        const description = document.getElementById('batch-description').value;
+        const tags = Array.from(selectedTags);
+        
+        // Show progress container
+        const progressContainer = document.getElementById('upload-progress');
+        const progressList = document.getElementById('progress-list');
+        progressContainer.style.display = 'block';
+        progressList.innerHTML = '';
+        
+        // Hide batch actions
+        document.getElementById('batch-actions').style.display = 'none';
+        
+        let successCount = 0;
+        let errorCount = 0;
+        
+        // Upload files one by one
+        for (let i = 0; i < selectedFiles.length; i++) {
+            const file = selectedFiles[i];
+            
+            // Create progress item
+            const progressItem = createProgressItem(file, i);
+            progressList.appendChild(progressItem);
+            
+            try {
+                await uploadFile(file, category, tags, description, i);
+                updateProgressItem(i, 100, 'success', '上传成功');
+                successCount++;
+            } catch (error) {
+                updateProgressItem(i, 0, 'error', error.message || '上传失败');
+                errorCount++;
+            }
+        }
+        
+        // Show completion message
+        if (successCount > 0) {
+            showToast(`成功上传 ${successCount} 张图片${errorCount > 0 ? `，${errorCount} 张失败` : ''}`, 'success');
+        } else {
+            showToast('所有图片上传失败', 'error');
+        }
+        
+        // Reset
+        setTimeout(() => {
+            clearAll();
+            loadUploadStats();
+            loadRecentUploads();
+        }, 2000);
+        
+        isUploading = false;
+    }
+    
+    // Upload single file
+    function uploadFile(file, category, tags, description, index) {
+        return new Promise((resolve, reject) => {
+            const formData = new FormData();
+            formData.append('file', file);
+            if (category) formData.append('category', category);
+            if (tags.length > 0) formData.append('tags', tags.join(','));
+            if (description) formData.append('description', description);
+            
+            const xhr = new XMLHttpRequest();
+            
+            xhr.upload.addEventListener('progress', function(e) {
+                if (e.lengthComputable) {
+                    const progress = (e.loaded / e.total) * 100;
+                    updateProgressItem(index, progress, 'uploading', '上传中...');
+                }
+            });
+            
+            xhr.addEventListener('load', function() {
+                if (xhr.status === 200) {
+                    const response = JSON.parse(xhr.responseText);
+                    if (response.success) {
+                        resolve(response);
+                    } else {
+                        reject(new Error(response.error || '上传失败'));
+                    }
+                } else {
+                    reject(new Error(`HTTP ${xhr.status}: ${xhr.statusText}`));
+                }
+            });
+            
+            xhr.addEventListener('error', function() {
+                reject(new Error('网络错误'));
+            });
+            
+            xhr.open('POST', '/api/upload');
+            xhr.send(formData);
+        });
+    }
+    
+    // Create progress item
+    function createProgressItem(file, index) {
+        const div = document.createElement('div');
+        div.className = 'progress-item';
+        div.id = `progress-${index}`;
+        
+        // Create preview
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            div.innerHTML = `
+                <img src="${e.target.result}" alt="${file.name}">
+                <div class="progress-info">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold">${file.name}</span>
+                        <span class="progress-status">等待上传</span>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" style="width: 0%"></div>
+                    </div>
+                    <small class="text-muted">${formatFileSize(file.size)}</small>
+                </div>
+            `;
+        };
+        reader.readAsDataURL(file);
+        
+        return div;
+    }
+    
+    // Update progress item
+    function updateProgressItem(index, progress, status, message) {
+        const item = document.getElementById(`progress-${index}`);
+        if (!item) return;
+        
+        const progressBar = item.querySelector('.progress-bar');
+        const statusSpan = item.querySelector('.progress-status');
+        
+        if (progressBar) {
+            progressBar.style.width = `${progress}%`;
+        }
+        
+        if (statusSpan) {
+            statusSpan.textContent = message;
+            statusSpan.className = `progress-status text-${status === 'success' ? 'success' : status === 'error' ? 'danger' : 'primary'}`;
+        }
+    }
+    
+    // Clear all
+    function clearAll() {
+        selectedFiles = [];
+        selectedTags.clear();
+        
+        document.getElementById('preview-container').style.display = 'none';
+        document.getElementById('batch-actions').style.display = 'none';
+        document.getElementById('upload-progress').style.display = 'none';
+        
+        document.getElementById('batch-category').value = '';
+        document.getElementById('batch-tags').value = '';
+        document.getElementById('batch-description').value = '';
+        document.getElementById('selected-tags').innerHTML = '';
+        document.getElementById('file-input').value = '';
+        
+        isUploading = false;
+    }
+    
+    // Load upload stats
+    async function loadUploadStats() {
+        try {
+            const response = await fetch('/api/stats');
+            const data = await response.json();
+            
+            const statsGrid = document.getElementById('upload-stats-grid');
+            statsGrid.innerHTML = `
+                <div class="stat-item">
+                    <div class="stat-number">${data.total_images}</div>
+                    <div>总图片</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">${data.today_views}</div>
+                    <div>今日访问</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">${Object.keys(data.category_stats).length}</div>
+                    <div>分类数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">${data.total_views}</div>
+                    <div>总访问</div>
+                </div>
+            `;
+        } catch (error) {
+            console.error('Error loading upload stats:', error);
+        }
+    }
+    
+    // Load recent uploads
+    async function loadRecentUploads() {
+        try {
+            const response = await fetch('/api/stats');
+            const data = await response.json();
+            
+            const recentList = document.getElementById('recent-uploads-list');
+            let html = '';
+            
+            data.recent_images.slice(0, 5).forEach(image => {
+                html += `
+                    <div class="recent-item">
+                        <img src="/images/${image.category}/${image.filename}" alt="${image.original_name}">
+                        <div class="recent-info">
+                            <h6>${image.original_name}</h6>
+                            <small>${formatDate(image.upload_time)}</small>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            recentList.innerHTML = html;
+        } catch (error) {
+            console.error('Error loading recent uploads:', error);
+        }
+    }
+</script>
+{% endblock %}

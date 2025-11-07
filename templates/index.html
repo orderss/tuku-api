@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 随机图片API系统{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 text-center" data-aos="fade-up">
+                <h1 class="hero-title">随机图片API系统</h1>
+                <p class="hero-subtitle">
+                    智能分类 · 标签管理 · 批量处理 · 统计分析<br>
+                    让图片管理变得简单高效
+                </p>
+                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                    <button class="btn btn-primary btn-lg" onclick="getRandomImage()">
+                        <i class="fas fa-random me-2"></i>获取随机图片
+                    </button>
+                    <a href="/admin" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-cog me-2"></i>管理后台
+                    </a>
+                    <a href="#api-docs" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-book me-2"></i>API文档
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section class="py-5" style="background: rgba(255, 255, 255, 0.1);">
+    <div class="container">
+        <div class="row" id="stats-container">
+            <!-- Stats will be loaded here -->
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-12" data-aos="fade-up">
+                <h2 class="text-white mb-4">功能特色</h2>
+                <p class="text-white-50 lead">强大的图片管理功能，满足各种使用场景</p>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-4 mb-4" data-aos="fade-up" data-aos-delay="100">
+                <div class="card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-brain feature-icon"></i>
+                        <h5 class="card-title">智能分类</h5>
+                        <p class="card-text">基于AI的智能图片分类，支持JK、洛丽塔、甜妹等多种风格自动识别</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4" data-aos="fade-up" data-aos-delay="200">
+                <div class="card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-tags feature-icon"></i>
+                        <h5 class="card-title">标签管理</h5>
+                        <p class="card-text">灵活的标签系统，支持多标签搜索、智能推荐和批量标签管理</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4" data-aos="fade-up" data-aos-delay="300">
+                <div class="card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-upload feature-icon"></i>
+                        <h5 class="card-title">批量处理</h5>
+                        <p class="card-text">支持批量上传、批量分类、批量标签，大大提高图片管理效率</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4" data-aos="fade-up" data-aos-delay="400">
+                <div class="card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-chart-bar feature-icon"></i>
+                        <h5 class="card-title">统计分析</h5>
+                        <p class="card-text">详细的访问统计、热门图片分析、分类分布等数据可视化</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4" data-aos="fade-up" data-aos-delay="500">
+                <div class="card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-palette feature-icon"></i>
+                        <h5 class="card-title">色彩分析</h5>
+                        <p class="card-text">自动提取图片主色调，支持按颜色搜索和色彩统计分析</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4" data-aos="fade-up" data-aos-delay="600">
+                <div class="card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-api feature-icon"></i>
+                        <h5 class="card-title">RESTful API</h5>
+                        <p class="card-text">完整的REST API接口，支持跨域访问，方便集成到各种应用中</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Categories Section -->
+<section class="py-5" style="background: rgba(255, 255, 255, 0.1);">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-12" data-aos="fade-up">
+                <h2 class="text-white mb-4">图片分类</h2>
+                <p class="text-white-50 lead">点击分类获取该类型的随机图片</p>
+            </div>
+        </div>
+        
+        <div class="row" id="categories-container">
+            <!-- Categories will be loaded here -->
+        </div>
+    </div>
+</section>
+
+<!-- Recent Images Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-12" data-aos="fade-up">
+                <h2 class="text-white mb-4">最新图片</h2>
+                <p class="text-white-50 lead">最近上传的精美图片</p>
+            </div>
+        </div>
+        
+        <div class="image-grid" id="recent-images-container">
+            <!-- Recent images will be loaded here -->
+        </div>
+        
+        <div class="text-center mt-4">
+            <a href="/admin" class="btn btn-outline-light btn-lg">
+                <i class="fas fa-images me-2"></i>查看更多
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- API Documentation Section -->
+<section class="py-5" id="api-docs" style="background: rgba(255, 255, 255, 0.1);">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-12" data-aos="fade-up">
+                <h2 class="text-white mb-4">API文档</h2>
+                <p class="text-white-50 lead">简单易用的RESTful API接口</p>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-lg-6 mb-4" data-aos="fade-up" data-aos-delay="100">
+                <div class="card h-100">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-random me-2"></i>获取随机图片</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>GET</strong> <code>/api/random</code></p>
+                        <p><strong>参数：</strong></p>
+                        <ul>
+                            <li><code>category</code> - 图片分类（可选）</li>
+                            <li><code>tags</code> - 标签，多个用逗号分隔（可选）</li>
+                        </ul>
+                        <button class="btn btn-sm btn-outline-primary" onclick="copyToClipboard('curl -X GET &quot;' + window.location.origin + '/api/random?category=jk&amp;tags=可爱,甜美&quot;')">
+                            <i class="fas fa-copy me-1"></i>复制示例
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6 mb-4" data-aos="fade-up" data-aos-delay="200">
+                <div class="card h-100">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="fas fa-search me-2"></i>搜索图片</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>GET</strong> <code>/api/search</code></p>
+                        <p><strong>参数：</strong></p>
+                        <ul>
+                            <li><code>q</code> - 搜索关键词（可选）</li>
+                            <li><code>category</code> - 图片分类（可选）</li>
+                            <li><code>tags</code> - 标签过滤（可选）</li>
+                            <li><code>page</code> - 页码，默认1（可选）</li>
+                            <li><code>per_page</code> - 每页数量，默认20（可选）</li>
+                        </ul>
+                        <button class="btn btn-sm btn-outline-success" onclick="copyToClipboard('curl -X GET &quot;' + window.location.origin + '/api/search?q=甜美&amp;category=sweet&amp;page=1&quot;')">
+                            <i class="fas fa-copy me-1"></i>复制示例
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6 mb-4" data-aos="fade-up" data-aos-delay="300">
+                <div class="card h-100">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="fas fa-upload me-2"></i>上传图片</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>POST</strong> <code>/api/upload</code></p>
+                        <p><strong>参数（form-data）：</strong></p>
+                        <ul>
+                            <li><code>file</code> - 图片文件（必需）</li>
+                            <li><code>category</code> - 图片分类（可选）</li>
+                            <li><code>tags</code> - 标签，多个用逗号分隔（可选）</li>
+                            <li><code>description</code> - 图片描述（可选）</li>
+                        </ul>
+                        <button class="btn btn-sm btn-outline-info" onclick="copyToClipboard('curl -X POST -F &quot;file=@image.jpg&quot; -F &quot;category=jk&quot; -F &quot;tags=可爱,制服&quot; &quot;' + window.location.origin + '/api/upload&quot;')">
+                            <i class="fas fa-copy me-1"></i>复制示例
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6 mb-4" data-aos="fade-up" data-aos-delay="400">
+                <div class="card h-100">
+                    <div class="card-header bg-warning text-white">
+                        <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>获取统计</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>GET</strong> <code>/api/stats</code></p>
+                        <p><strong>返回：</strong></p>
+                        <ul>
+                            <li>总图片数量</li>
+                            <li>总访问次数</li>
+                            <li>今日访问统计</li>
+                            <li>分类统计</li>
+                            <li>热门图片</li>
+                            <li>最新图片</li>
+                        </ul>
+                        <button class="btn btn-sm btn-outline-warning" onclick="copyToClipboard('curl -X GET &quot;' + window.location.origin + '/api/stats&quot;')">
+                            <i class="fas fa-copy me-1"></i>复制示例
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Load page data
+    document.addEventListener('DOMContentLoaded', function() {
+        loadStats();
+        loadCategories();
+        loadRecentImages();
+    });
+    
+    // Load statistics
+    async function loadStats() {
+        try {
+            const response = await fetch('/api/stats');
+            const data = await response.json();
+            
+            const statsContainer = document.getElementById('stats-container');
+            statsContainer.innerHTML = `
+                <div class="col-md-3 mb-3" data-aos="fade-up" data-aos-delay="100">
+                    <div class="stats-card">
+                        <div class="stats-number">${data.total_images}</div>
+                        <div>总图片数</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3" data-aos="fade-up" data-aos-delay="200">
+                    <div class="stats-card">
+                        <div class="stats-number">${data.total_views}</div>
+                        <div>总访问次数</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3" data-aos="fade-up" data-aos-delay="300">
+                    <div class="stats-card">
+                        <div class="stats-number">${data.today_views}</div>
+                        <div>今日访问</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3" data-aos="fade-up" data-aos-delay="400">
+                    <div class="stats-card">
+                        <div class="stats-number">${Object.keys(data.category_stats).length}</div>
+                        <div>图片分类</div>
+                    </div>
+                </div>
+            `;
+        } catch (error) {
+            console.error('Error loading stats:', error);
+        }
+    }
+    
+    // Load categories
+    async function loadCategories() {
+        try {
+            const response = await fetch('/api/categories');
+            const data = await response.json();
+            
+            const categoriesContainer = document.getElementById('categories-container');
+            let html = '';
+            
+            for (const [key, category] of Object.entries(data.categories)) {
+                html += `
+                    <div class="col-md-4 col-lg-3 mb-4" data-aos="fade-up" data-aos-delay="${Math.random() * 500}">
+                        <div class="card h-100 category-card" onclick="getRandomImage('${key}')" style="cursor: pointer;">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">${category.name}</h5>
+                                <p class="card-text text-muted">${category.count} 张图片</p>
+                                <div class="category-badge">${key}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            categoriesContainer.innerHTML = html;
+        } catch (error) {
+            console.error('Error loading categories:', error);
+        }
+    }
+    
+    // Load recent images
+    async function loadRecentImages() {
+        try {
+            const response = await fetch('/api/stats');
+            const data = await response.json();
+            
+            const recentImagesContainer = document.getElementById('recent-images-container');
+            let html = '';
+            
+            data.recent_images.slice(0, 8).forEach((image, index) => {
+                const tags = image.tags.slice(0, 3).map(tag => `<span class="category-badge">${tag}</span>`).join('');
+                html += `
+                    <div class="image-item" data-aos="fade-up" data-aos-delay="${index * 100}">
+                        <img src="/images/${image.category}/${image.filename}" alt="${image.original_name}" loading="lazy">
+                        <div class="image-overlay">
+                            <h6>${image.original_name}</h6>
+                            <p class="mb-2">${tags}</p>
+                            <small>上传时间: ${formatDate(image.upload_time)}</small>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            recentImagesContainer.innerHTML = html;
+        } catch (error) {
+            console.error('Error loading recent images:', error);
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,977 @@
+{% extends "base.html" %}
+
+{% block title %}图片墙 - 随机图片API系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .gallery-container {
+        padding-top: 100px;
+        min-height: 100vh;
+    }
+    
+    .gallery-header {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        padding: 30px;
+        margin-bottom: 30px;
+        text-align: center;
+    }
+    
+    .filter-bar {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 30px;
+        backdrop-filter: blur(10px);
+    }
+    
+    .masonry-grid {
+        column-count: 4;
+        column-gap: 20px;
+        column-fill: balance;
+    }
+    
+    @media (max-width: 1200px) {
+        .masonry-grid {
+            column-count: 3;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .masonry-grid {
+            column-count: 2;
+        }
+    }
+    
+    @media (max-width: 480px) {
+        .masonry-grid {
+            column-count: 1;
+        }
+    }
+    
+    .masonry-item {
+        break-inside: avoid;
+        margin-bottom: 20px;
+        position: relative;
+        border-radius: 15px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        background: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .masonry-item:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+    }
+    
+    .masonry-item img {
+        width: 100%;
+        height: auto;
+        display: block;
+        transition: transform 0.3s ease;
+    }
+    
+    .masonry-item:hover img {
+        transform: scale(1.05);
+    }
+    
+    .image-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+        color: white;
+        padding: 20px;
+        transform: translateY(100%);
+        transition: all 0.3s ease;
+    }
+    
+    .masonry-item:hover .image-overlay {
+        transform: translateY(0);
+    }
+    
+    .image-actions {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        display: flex;
+        gap: 5px;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .masonry-item:hover .image-actions {
+        opacity: 1;
+    }
+    
+    .action-btn {
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        backdrop-filter: blur(10px);
+    }
+    
+    .action-btn.favorite {
+        background: rgba(220, 53, 69, 0.9);
+        color: white;
+    }
+    
+    .action-btn.favorite.active {
+        background: #dc3545;
+    }
+    
+    .action-btn.download {
+        background: rgba(40, 167, 69, 0.9);
+        color: white;
+    }
+    
+    .action-btn.share {
+        background: rgba(0, 123, 255, 0.9);
+        color: white;
+    }
+    
+    .rating-stars {
+        display: flex;
+        gap: 2px;
+        margin-top: 5px;
+    }
+    
+    .star {
+        color: #ffc107;
+        cursor: pointer;
+        transition: color 0.2s ease;
+    }
+    
+    .star.empty {
+        color: #6c757d;
+    }
+    
+    .star:hover {
+        color: #ffca2c;
+    }
+    
+    .tag-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 10px;
+    }
+    
+    .tag {
+        background: rgba(102, 126, 234, 0.8);
+        color: white;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 11px;
+        font-weight: 500;
+    }
+    
+    .loading-spinner {
+        text-align: center;
+        padding: 40px;
+        color: white;
+    }
+    
+    .load-more-btn {
+        display: block;
+        margin: 40px auto;
+        padding: 15px 40px;
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        color: white;
+        border: none;
+        border-radius: 25px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .load-more-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+    }
+    
+    .filter-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 15px;
+    }
+    
+    .filter-chip {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        padding: 8px 15px;
+        border-radius: 20px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 14px;
+    }
+    
+    .filter-chip:hover,
+    .filter-chip.active {
+        background: var(--primary-color);
+        transform: translateY(-2px);
+    }
+    
+    .view-mode-toggle {
+        display: flex;
+        gap: 10px;
+        margin-left: auto;
+    }
+    
+    .view-mode-btn {
+        width: 40px;
+        height: 40px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        background: transparent;
+        color: white;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .view-mode-btn:hover,
+    .view-mode-btn.active {
+        border-color: var(--primary-color);
+        background: var(--primary-color);
+    }
+    
+    .grid-view {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 20px;
+    }
+    
+    .grid-item {
+        aspect-ratio: 1;
+        border-radius: 15px;
+        overflow: hidden;
+        position: relative;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background: white;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .grid-item:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+    }
+    
+    .grid-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+    
+    .grid-item:hover img {
+        transform: scale(1.1);
+    }
+    
+    .stats-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 10px;
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.8);
+    }
+    
+    .lightbox {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.9);
+        z-index: 2000;
+        backdrop-filter: blur(10px);
+    }
+    
+    .lightbox.active {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .lightbox-content {
+        max-width: 90%;
+        max-height: 90%;
+        position: relative;
+    }
+    
+    .lightbox-image {
+        max-width: 100%;
+        max-height: 100%;
+        border-radius: 10px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+    
+    .lightbox-close {
+        position: absolute;
+        top: -40px;
+        right: 0;
+        background: none;
+        border: none;
+        color: white;
+        font-size: 30px;
+        cursor: pointer;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.5);
+        transition: all 0.3s ease;
+    }
+    
+    .lightbox-close:hover {
+        background: rgba(0, 0, 0, 0.8);
+        transform: scale(1.1);
+    }
+    
+    .lightbox-info {
+        position: absolute;
+        bottom: -60px;
+        left: 0;
+        right: 0;
+        color: white;
+        text-align: center;
+    }
+    
+    .lightbox-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        background: rgba(0, 0, 0, 0.5);
+        border: none;
+        color: white;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        font-size: 20px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .lightbox-nav:hover {
+        background: rgba(0, 0, 0, 0.8);
+        transform: translateY(-50%) scale(1.1);
+    }
+    
+    .lightbox-prev {
+        left: -70px;
+    }
+    
+    .lightbox-next {
+        right: -70px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="gallery-container">
+    <div class="container-fluid">
+        <!-- Gallery Header -->
+        <div class="gallery-header" data-aos="fade-up">
+            <h1><i class="fas fa-images me-3"></i>图片墙</h1>
+            <p class="lead">发现精美图片，享受视觉盛宴</p>
+        </div>
+        
+        <!-- Filter Bar -->
+        <div class="filter-bar" data-aos="fade-up" data-aos-delay="100">
+            <div class="row align-items-center">
+                <div class="col-md-3">
+                    <select class="form-select" id="category-filter">
+                        <option value="">全部分类</option>
+                        {% for key, name in categories.items() %}
+                        <option value="{{ key }}">{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="col-md-3">
+                    <select class="form-select" id="sort-filter">
+                        <option value="newest">最新上传</option>
+                        <option value="popular">最受欢迎</option>
+                        <option value="rating">评分最高</option>
+                        <option value="views">访问最多</option>
+                        <option value="random">随机排序</option>
+                    </select>
+                </div>
+                
+                <div class="col-md-4">
+                    <input type="text" class="form-control" id="search-input" placeholder="搜索图片、标签...">
+                </div>
+                
+                <div class="col-md-2">
+                    <div class="view-mode-toggle">
+                        <button class="view-mode-btn active" data-mode="masonry" title="瀑布流">
+                            <i class="fas fa-th"></i>
+                        </button>
+                        <button class="view-mode-btn" data-mode="grid" title="网格">
+                            <i class="fas fa-grip-horizontal"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Filter Chips -->
+            <div class="filter-chips">
+                <button class="filter-chip active" data-filter="all">全部</button>
+                <button class="filter-chip" data-filter="featured">精选</button>
+                <button class="filter-chip" data-filter="recent">最新</button>
+                <button class="filter-chip" data-filter="trending">热门</button>
+                <button class="filter-chip" data-filter="high-rated">高评分</button>
+            </div>
+            
+            <!-- 去重按钮 -->
+            <div class="d-flex align-items-center mt-3">
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-sm btn-outline-warning" onclick="deduplicateImages('file')">
+                        <i class="fas fa-fingerprint me-1"></i>文件级去重
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="showContentDeduplicateModal()">
+                        <i class="fas fa-images me-1"></i>内容级去重
+                    </button>
+                </div>
+                <small class="text-white-50 ms-3">
+                    <i class="fas fa-info-circle"></i> 文件级去重删除完全相同的文件，内容级去重删除相似图片
+                </small>
+            </div>
+        </div>
+        
+        <!-- Gallery Content -->
+        <div class="gallery-content" id="gallery-content">
+            <!-- Masonry Grid -->
+            <div class="masonry-grid" id="masonry-grid">
+                <!-- Images will be loaded here -->
+            </div>
+            
+            <!-- Grid View (hidden by default) -->
+            <div class="grid-view" id="grid-view" style="display: none;">
+                <!-- Images will be loaded here -->
+            </div>
+        </div>
+        
+        <!-- Loading Spinner -->
+        <div class="loading-spinner" id="loading-spinner" style="display: none;">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p class="mt-3">加载中...</p>
+        </div>
+        
+        <!-- Load More Button -->
+        <button class="load-more-btn" id="load-more-btn" style="display: none;">
+            <i class="fas fa-plus me-2"></i>加载更多
+        </button>
+    </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox">
+    <div class="lightbox-content">
+        <button class="lightbox-close" onclick="closeLightbox()">
+            <i class="fas fa-times"></i>
+        </button>
+        <button class="lightbox-nav lightbox-prev" onclick="previousImage()">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+        <button class="lightbox-nav lightbox-next" onclick="nextImage()">
+            <i class="fas fa-chevron-right"></i>
+        </button>
+        <img class="lightbox-image" id="lightbox-image" src="" alt="">
+        <div class="lightbox-info" id="lightbox-info">
+            <!-- Image info will be displayed here -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentImages = [];
+    let currentPage = 1;
+    let isLoading = false;
+    let hasMoreImages = true;
+    let currentViewMode = 'masonry';
+    let currentLightboxIndex = 0;
+    
+    // Initialize gallery
+    document.addEventListener('DOMContentLoaded', function() {
+        loadImages();
+        setupEventListeners();
+    });
+    
+    // Setup event listeners
+    function setupEventListeners() {
+        // View mode toggle
+        document.querySelectorAll('.view-mode-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const mode = this.dataset.mode;
+                switchViewMode(mode);
+            });
+        });
+        
+        // Filter chips
+        document.querySelectorAll('.filter-chip').forEach(chip => {
+            chip.addEventListener('click', function() {
+                document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+                this.classList.add('active');
+                
+                const filter = this.dataset.filter;
+                applyFilter(filter);
+            });
+        });
+        
+        // Search and filters
+        document.getElementById('search-input').addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') {
+                resetAndLoad();
+            }
+        });
+        
+        document.getElementById('category-filter').addEventListener('change', resetAndLoad);
+        document.getElementById('sort-filter').addEventListener('change', resetAndLoad);
+        
+        // Load more button
+        document.getElementById('load-more-btn').addEventListener('click', function() {
+            currentPage++;
+            loadImages(false);
+        });
+        
+        // Infinite scroll
+        window.addEventListener('scroll', function() {
+            if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 1000) {
+                if (!isLoading && hasMoreImages) {
+                    currentPage++;
+                    loadImages(false);
+                }
+            }
+        });
+        
+        // Lightbox keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            if (document.getElementById('lightbox').classList.contains('active')) {
+                if (e.key === 'Escape') {
+                    closeLightbox();
+                } else if (e.key === 'ArrowLeft') {
+                    previousImage();
+                } else if (e.key === 'ArrowRight') {
+                    nextImage();
+                }
+            }
+        });
+    }
+    
+    // Load images
+    async function loadImages(reset = true) {
+        if (isLoading) return;
+        
+        isLoading = true;
+        
+        if (reset) {
+            currentPage = 1;
+            currentImages = [];
+            clearGallery();
+        }
+        
+        showLoading();
+        
+        try {
+            const params = new URLSearchParams({
+                page: currentPage,
+                per_page: 20
+            });
+            
+            const searchQuery = document.getElementById('search-input').value;
+            const category = document.getElementById('category-filter').value;
+            const sort = document.getElementById('sort-filter').value;
+            
+            if (searchQuery) params.append('q', searchQuery);
+            if (category) params.append('category', category);
+            
+            const response = await fetch(`/api/search?${params}`);
+            const data = await response.json();
+            
+            if (data.images && data.images.length > 0) {
+                if (reset) {
+                    currentImages = data.images;
+                } else {
+                    currentImages = [...currentImages, ...data.images];
+                }
+                
+                renderImages(data.images, !reset);
+                
+                hasMoreImages = data.current_page < data.pages;
+                updateLoadMoreButton();
+            } else {
+                hasMoreImages = false;
+                updateLoadMoreButton();
+                
+                if (reset) {
+                    showNoResults();
+                }
+            }
+            
+        } catch (error) {
+            console.error('Error loading images:', error);
+            showToast('加载图片失败', 'error');
+        } finally {
+            hideLoading();
+            isLoading = false;
+        }
+    }
+    
+    // Render images
+    function renderImages(images, append = false) {
+        const masonryGrid = document.getElementById('masonry-grid');
+        const gridView = document.getElementById('grid-view');
+        
+        if (!append) {
+            masonryGrid.innerHTML = '';
+            gridView.innerHTML = '';
+        }
+        
+        images.forEach((image, index) => {
+            const imageIndex = append ? currentImages.length - images.length + index : index;
+            
+            // Create masonry item
+            const masonryItem = createMasonryItem(image, imageIndex);
+            masonryGrid.appendChild(masonryItem);
+            
+            // Create grid item
+            const gridItem = createGridItem(image, imageIndex);
+            gridView.appendChild(gridItem);
+        });
+        
+        // Animate new items
+        if (append) {
+            const newItems = document.querySelectorAll('.masonry-item:not(.animated), .grid-item:not(.animated)');
+            newItems.forEach((item, index) => {
+                item.classList.add('animated');
+                item.style.opacity = '0';
+                item.style.transform = 'translateY(20px)';
+                
+                setTimeout(() => {
+                    item.style.transition = 'all 0.5s ease';
+                    item.style.opacity = '1';
+                    item.style.transform = 'translateY(0)';
+                }, index * 100);
+            });
+        }
+    }
+    
+    // Create masonry item
+    function createMasonryItem(image, index) {
+        const item = document.createElement('div');
+        item.className = 'masonry-item';
+        item.onclick = () => openLightbox(index);
+        
+        const tags = image.tags.slice(0, 5).map(tag => `<span class="tag">${tag}</span>`).join('');
+        const rating = Math.round(image.rating || 0);
+        const stars = Array.from({length: 5}, (_, i) => 
+            `<i class="fas fa-star star ${i < rating ? '' : 'empty'}" onclick="rateImage(event, ${image.id}, ${i + 1})"></i>`
+        ).join('');
+        
+        item.innerHTML = `
+            <img src="/api/image/${image.id}/thumbnail?size=medium" alt="${image.original_name}" loading="lazy">
+            
+            <div class="image-actions">
+                <button class="action-btn favorite" onclick="toggleFavorite(event, ${image.id})" title="收藏">
+                    <i class="fas fa-heart"></i>
+                </button>
+                <button class="action-btn download" onclick="downloadImage(event, ${image.id})" title="下载">
+                    <i class="fas fa-download"></i>
+                </button>
+                <button class="action-btn share" onclick="shareImage(event, ${image.id})" title="分享">
+                    <i class="fas fa-share"></i>
+                </button>
+            </div>
+            
+            <div class="image-overlay">
+                <h6>${image.original_name}</h6>
+                <div class="tag-list">${tags}</div>
+                <div class="rating-stars">${stars}</div>
+                <div class="stats-info">
+                    <span><i class="fas fa-eye"></i> ${image.view_count}</span>
+                    <span><i class="fas fa-heart"></i> ${image.favorite_count}</span>
+                    <span><i class="fas fa-download"></i> ${image.download_count}</span>
+                </div>
+            </div>
+        `;
+        
+        return item;
+    }
+    
+    // Create grid item
+    function createGridItem(image, index) {
+        const item = document.createElement('div');
+        item.className = 'grid-item';
+        item.onclick = () => openLightbox(index);
+        
+        item.innerHTML = `
+            <img src="/api/image/${image.id}/thumbnail?size=medium" alt="${image.original_name}" loading="lazy">
+            
+            <div class="image-actions">
+                <button class="action-btn favorite" onclick="toggleFavorite(event, ${image.id})" title="收藏">
+                    <i class="fas fa-heart"></i>
+                </button>
+                <button class="action-btn download" onclick="downloadImage(event, ${image.id})" title="下载">
+                    <i class="fas fa-download"></i>
+                </button>
+                <button class="action-btn share" onclick="shareImage(event, ${image.id})" title="分享">
+                    <i class="fas fa-share"></i>
+                </button>
+            </div>
+            
+            <div class="image-overlay">
+                <h6>${image.original_name}</h6>
+                <div class="stats-info">
+                    <span><i class="fas fa-eye"></i> ${image.view_count}</span>
+                    <span><i class="fas fa-heart"></i> ${image.favorite_count}</span>
+                </div>
+            </div>
+        `;
+        
+        return item;
+    }
+    
+    // Switch view mode
+    function switchViewMode(mode) {
+        currentViewMode = mode;
+        
+        // Update buttons
+        document.querySelectorAll('.view-mode-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        document.querySelector(`[data-mode="${mode}"]`).classList.add('active');
+        
+        // Switch views
+        const masonryGrid = document.getElementById('masonry-grid');
+        const gridView = document.getElementById('grid-view');
+        
+        if (mode === 'masonry') {
+            masonryGrid.style.display = 'block';
+            gridView.style.display = 'none';
+        } else {
+            masonryGrid.style.display = 'none';
+            gridView.style.display = 'grid';
+        }
+    }
+    
+    // Apply filter
+    function applyFilter(filter) {
+        // This would implement different filtering logic
+        // For now, just reload with the filter
+        resetAndLoad();
+    }
+    
+    // Reset and load
+    function resetAndLoad() {
+        loadImages(true);
+    }
+    
+    // Clear gallery
+    function clearGallery() {
+        document.getElementById('masonry-grid').innerHTML = '';
+        document.getElementById('grid-view').innerHTML = '';
+    }
+    
+    // Show loading
+    function showLoading() {
+        document.getElementById('loading-spinner').style.display = 'block';
+    }
+    
+    // Hide loading
+    function hideLoading() {
+        document.getElementById('loading-spinner').style.display = 'none';
+    }
+    
+    // Update load more button
+    function updateLoadMoreButton() {
+        const loadMoreBtn = document.getElementById('load-more-btn');
+        if (hasMoreImages) {
+            loadMoreBtn.style.display = 'block';
+        } else {
+            loadMoreBtn.style.display = 'none';
+        }
+    }
+    
+    // Show no results
+    function showNoResults() {
+        const container = currentViewMode === 'masonry' ? 
+            document.getElementById('masonry-grid') : 
+            document.getElementById('grid-view');
+        
+        container.innerHTML = `
+            <div class="text-center text-white py-5" style="grid-column: 1 / -1;">
+                <i class="fas fa-search fa-3x mb-3 opacity-50"></i>
+                <h4>没有找到图片</h4>
+                <p>尝试调整搜索条件或浏览其他分类</p>
+            </div>
+        `;
+    }
+    
+    // Lightbox functions
+    function openLightbox(index) {
+        currentLightboxIndex = index;
+        const image = currentImages[index];
+        
+        document.getElementById('lightbox-image').src = `/images/${image.category}/${image.filename}`;
+        document.getElementById('lightbox-info').innerHTML = `
+            <h5>${image.original_name}</h5>
+            <p>${image.description || ''}</p>
+        `;
+        
+        document.getElementById('lightbox').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeLightbox() {
+        document.getElementById('lightbox').classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+    
+    function previousImage() {
+        if (currentLightboxIndex > 0) {
+            openLightbox(currentLightboxIndex - 1);
+        }
+    }
+    
+    function nextImage() {
+        if (currentLightboxIndex < currentImages.length - 1) {
+            openLightbox(currentLightboxIndex + 1);
+        }
+    }
+    
+    // Action functions
+    function toggleFavorite(event, imageId) {
+        event.stopPropagation();
+        
+        fetch(`/api/image/${imageId}/favorite`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('收藏成功', 'success');
+                event.target.closest('.action-btn').classList.add('active');
+            } else {
+                if (data.error.includes('已经收藏')) {
+                    // Try to unfavorite
+                    return fetch(`/api/image/${imageId}/unfavorite`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                } else {
+                    showToast(data.error, 'error');
+                }
+            }
+        })
+        .then(response => {
+            if (response) {
+                return response.json();
+            }
+        })
+        .then(data => {
+            if (data && data.success) {
+                showToast('取消收藏成功', 'success');
+                event.target.closest('.action-btn').classList.remove('active');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('操作失败', 'error');
+        });
+    }
+    
+    function downloadImage(event, imageId) {
+        event.stopPropagation();
+        
+        const link = document.createElement('a');
+        link.href = `/api/image/${imageId}/download`;
+        link.click();
+        
+        showToast('开始下载', 'success');
+    }
+    
+    function shareImage(event, imageId) {
+        event.stopPropagation();
+        
+        const url = `${window.location.origin}/api/image/${imageId}`;
+        
+        if (navigator.share) {
+            navigator.share({
+                title: '分享图片',
+                url: url
+            });
+        } else {
+            navigator.clipboard.writeText(url).then(() => {
+                showToast('链接已复制到剪贴板', 'success');
+            });
+        }
+    }
+    
+    function rateImage(event, imageId, rating) {
+        event.stopPropagation();
+        
+        fetch(`/api/image/${imageId}/rate`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ rating: rating })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast(`评分成功: ${rating}星`, 'success');
+                
+                // Update stars display
+                const starsContainer = event.target.closest('.rating-stars');
+                const stars = starsContainer.querySelectorAll('.star');
+                stars.forEach((star, index) => {
+                    if (index < rating) {
+                        star.classList.remove('empty');
+                    } else {
+                        star.classList.add('empty');
+                    }
+                });
+            } else {
+                showToast(data.error, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('评分失败', 'error');
+        });
+    }
+</script>
+
+<!-- 去重功能脚本 -->
+<script src="{{ url_for('static', filename='js/deduplicate.js') }}"></script>
+{% endblock %}
